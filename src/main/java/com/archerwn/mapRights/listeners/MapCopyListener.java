@@ -39,7 +39,7 @@ public class MapCopyListener implements Listener {
         // If map is signed by you, return
         UUID signUUID = mapManager.getSignUUID(itemStack);
         UUID playerUUID = event.getWhoClicked().getUniqueId();
-        if (signUUID.equals(playerUUID)) {
+        if (playerUUID.equals(signUUID)) {
             return;
         }
 
@@ -47,3 +47,4 @@ public class MapCopyListener implements Listener {
         event.getWhoClicked().sendMessage(langManager.get("message.failed.map-copy-denied"));
     }
 }
+

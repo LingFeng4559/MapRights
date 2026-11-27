@@ -2,7 +2,6 @@ package com.archerwn.mapRights.manager;
 
 import com.archerwn.mapRights.MapRights;
 import com.google.common.base.Splitter;
-import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -15,6 +14,7 @@ import org.bukkit.map.MapView;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -28,17 +28,20 @@ public class MapManager {
     public static final NamespacedKey LORE_KEY = new NamespacedKey(MapRights.getInstance(), "lore");
     public static final NamespacedKey INFO_KEY = new NamespacedKey(MapRights.getInstance(), "info");
 
-    @Getter
     private static final MapManager instance = new MapManager();
 
     private MapManager() {
     }
 
-    public boolean isFilledMap(@NotNull ItemStack itemStack) {
-        return itemStack.getType() == Material.FILLED_MAP;
+    public static MapManager getInstance() {
+        return instance;
     }
 
-    public boolean isSignedMap(@NotNull ItemStack itemStack) {
+    public boolean isFilledMap(@Nullable ItemStack itemStack) {
+        return itemStack != null && itemStack.getType() == Material.FILLED_MAP;
+    }
+
+    public boolean isSignedMap(@Nullable ItemStack itemStack) {
         if (!isFilledMap(itemStack) || !itemStack.hasItemMeta()) {
             return false;
         }
@@ -47,31 +50,50 @@ public class MapManager {
         assert itemMeta != null;
         PersistentDataContainer container = itemMeta.getPersistentDataContainer();
 
-        return container.has(SIGN_KEY, PersistentDataType.STRING);
+        String value = container.get(SIGN_KEY, PersistentDataType.STRING);
+        if (value == null) {
+            return false;
+        }
+
+        try {
+            UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
-    public UUID getSignUUID(@NotNull ItemStack itemStack) {
+    @Nullable
+    public UUID getSignUUID(@Nullable ItemStack itemStack) {
         if (!isFilledMap(itemStack) || !itemStack.hasItemMeta()) {
-            return UUID.fromString("");
+            return null;
         }
 
         ItemMeta itemMeta = itemStack.getItemMeta();
         assert itemMeta != null;
         PersistentDataContainer container = itemMeta.getPersistentDataContainer();
 
-        return UUID.fromString(Objects.requireNonNullElse(container.get(SIGN_KEY, PersistentDataType.STRING), ""));
+        String value = container.get(SIGN_KEY, PersistentDataType.STRING);
+        if (value == null) {
+            return null;
+        }
+
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     public String getAuthor(@NotNull ItemStack itemStack) {
-        if (!isFilledMap(itemStack) || !itemStack.hasItemMeta()) {
+        // Avoid looking up the signer for an unsigned or malformed map. This is
+        // also used by PlaceholderAPI, where malformed item data must not escape
+        // as an exception into the requesting plugin.
+        if (!isSignedMap(itemStack)) {
             return "";
         }
 
-        ItemMeta itemMeta = itemStack.getItemMeta();
-        assert itemMeta != null;
-        MapRights.getInstance().getLogger().info("ItemMeta: " + itemMeta);
         UUID uuid = getSignUUID(itemStack);
-        MapRights.getInstance().getLogger().info("UUID: " + uuid);
         Player player = MapRights.getInstance().getServer().getPlayer(uuid);
         OfflinePlayer offlinePlayer = MapRights.getInstance().getServer().getOfflinePlayer(uuid);
         String name = player != null ? player.getName() : offlinePlayer.getName();
@@ -111,16 +133,22 @@ public class MapManager {
 
         // Add info key
         ZonedDateTime signTime = ZonedDateTime.now();
-        MapMeta mapMeta = (MapMeta) itemMeta;
+        if (!(itemMeta instanceof MapMeta mapMeta)) {
+            return false;
+        }
+
         MapView mapView = mapMeta.getMapView();
-        assert mapView != null;
-        Location mapLocation = new Location(mapView.getWorld(), mapView.getCenterX(), 0.0, mapView.getCenterZ());
+        Location mapLocation = mapView != null && mapView.getWorld() != null
+                ? new Location(mapView.getWorld(), mapView.getCenterX(), 0.0, mapView.getCenterZ())
+                : null;
         Location signLocation = player.getLocation();
         Map<String, String> info = Map.of(
                 "signTime", signTime.format(DateTimeFormatter.ofPattern("MM/dd/yyyy - HH:mm:ss z")),
-                "mapWorld", mapLocation.getWorld() != null ? mapLocation.getWorld().getName() : "",
-                "mapLocation", String.format("%.3f / %.5f / %.3f", mapLocation.getX(), mapLocation.getY(), mapLocation.getZ()),
-                "signWorld", Objects.requireNonNullElse(signLocation.getWorld(), player.getWorld()).getName(),
+                "mapWorld", mapLocation != null ? mapLocation.getWorld().getName() : "",
+                "mapLocation", mapLocation != null
+                        ? String.format("%.3f / %.5f / %.3f", mapLocation.getX(), mapLocation.getY(), mapLocation.getZ())
+                        : "",
+                "signWorld", signLocation.getWorld() != null ? signLocation.getWorld().getName() : "",
                 "signLocation", String.format("%.3f / %.5f / %.3f", signLocation.getX(), signLocation.getY(), signLocation.getZ()));
         container.set(INFO_KEY, PersistentDataType.STRING, info.toString());
 
@@ -163,7 +191,7 @@ public class MapManager {
         return true;
     }
 
-    public Map<String, String> getInfo(@NotNull ItemStack itemStack) {
+    public Map<String, String> getInfo(@Nullable ItemStack itemStack) {
         if (!isFilledMap(itemStack) || !itemStack.hasItemMeta()) {
             return Map.of();
         }
@@ -178,7 +206,12 @@ public class MapManager {
 
         String infoString = container.get(INFO_KEY, PersistentDataType.STRING);
 
-        return Splitter.on(", ").withKeyValueSeparator("=").split(Objects.requireNonNullElse(infoString, "").replace(
-                "{", "").replace("}", ""));
+        try {
+            return Splitter.on(", ").withKeyValueSeparator("=").split(Objects.requireNonNullElse(infoString, "").replace(
+                    "{", "").replace("}", ""));
+        } catch (IllegalArgumentException ignored) {
+            return Map.of();
+        }
     }
 }
+

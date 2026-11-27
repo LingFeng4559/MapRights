@@ -1,6 +1,5 @@
 package com.archerwn.mapRights.manager;
 
-import lombok.Getter;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -8,18 +7,27 @@ import java.io.File;
 
 public class ConfigManager {
 
-    @Getter
     private static final ConfigManager instance = new ConfigManager();
 
-    @Getter
     private YamlConfiguration config;
 
-    @Getter
     private File configFile;
 
     private JavaPlugin plugin;
 
     private ConfigManager() {
+    }
+
+    public static ConfigManager getInstance() {
+        return instance;
+    }
+
+    public YamlConfiguration getConfig() {
+        return config;
+    }
+
+    public File getConfigFile() {
+        return configFile;
     }
 
     public void setup(JavaPlugin plugin) {
@@ -37,3 +45,4 @@ public class ConfigManager {
         config = YamlConfiguration.loadConfiguration(configFile);
     }
 }
+

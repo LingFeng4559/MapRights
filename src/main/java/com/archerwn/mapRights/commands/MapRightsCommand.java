@@ -140,9 +140,7 @@ public class MapRightsCommand implements CommandExecutor {
         // If the map is signed by someone else, return
         UUID signUUID = mapManager.getSignUUID(itemStack);
         UUID playerUUID = player.getUniqueId();
-        if (!signUUID.equals(playerUUID)) {
-            Player signPlayer = plugin.getServer().getPlayer(signUUID);
-            assert signPlayer != null;
+        if (!playerUUID.equals(signUUID)) {
             player.sendMessage(langManager.get("message.failed.map-unsign-denied"));
             return;
         }
@@ -185,9 +183,7 @@ public class MapRightsCommand implements CommandExecutor {
         // If the map is signed by someone else, return
         UUID signUUID = mapManager.getSignUUID(itemStack);
         UUID playerUUID = player.getUniqueId();
-        if (!signUUID.equals(playerUUID)) {
-            Player signPlayer = plugin.getServer().getPlayer(signUUID);
-            assert signPlayer != null;
+        if (!playerUUID.equals(signUUID)) {
             player.sendMessage(langManager.get("message.failed.map-resign-denied"));
             return;
         }
@@ -257,3 +253,4 @@ public class MapRightsCommand implements CommandExecutor {
         );
     }
 }
+

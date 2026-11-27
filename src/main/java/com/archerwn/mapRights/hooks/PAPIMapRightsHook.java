@@ -3,6 +3,7 @@ package com.archerwn.mapRights.hooks;
 import com.archerwn.mapRights.manager.ConfigManager;
 import com.archerwn.mapRights.manager.MapManager;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -55,12 +56,8 @@ public class PAPIMapRightsHook extends PlaceholderExpansion {
     @Nullable
     public String onPlaceholderRequest(Player player, @NotNull String params) {
         if (params.equalsIgnoreCase("author")) {
-            if (player == null) {
-                return null;
-            }
-
-            ItemStack itemStack = player.getInventory().getItemInMainHand();
-            if (!mapManager.isFilledMap(itemStack)) {
+            ItemStack itemStack = heldMap(player);
+            if (itemStack == null) {
                 return null;
             }
 
@@ -76,13 +73,10 @@ public class PAPIMapRightsHook extends PlaceholderExpansion {
         }
 
         if (params.startsWith("info")) {
-            String arg = params.substring(5);
+            String arg = params.length() > 5 ? params.substring(5) : "";
 
-            if (player == null) {
-                return null;
-            }
-            ItemStack itemStack = player.getInventory().getItemInMainHand();
-            if (!mapManager.isFilledMap(itemStack)) {
+            ItemStack itemStack = heldMap(player);
+            if (itemStack == null) {
                 return null;
             }
             Map<String, String> info = mapManager.getInfo(itemStack);
@@ -99,4 +93,26 @@ public class PAPIMapRightsHook extends PlaceholderExpansion {
 
         return null;
     }
+
+    /**
+     * Returns the filled map the player is holding, or {@code null} if there is
+     * none. On Folia a placeholder request may be resolved off the thread that
+     * owns the player (e.g. an async scoreboard task), where touching live
+     * entity state throws; in that case we simply report no map rather than
+     * letting the exception bubble up into the requesting plugin.
+     */
+    @Nullable
+    private ItemStack heldMap(@Nullable Player player) {
+        try {
+            if (player == null || !Bukkit.isOwnedByCurrentRegion(player) || !player.isOnline()) {
+                return null;
+            }
+
+            ItemStack itemStack = player.getInventory().getItemInMainHand();
+            return mapManager.isFilledMap(itemStack) ? itemStack : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
 }
+

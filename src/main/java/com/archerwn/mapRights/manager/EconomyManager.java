@@ -1,21 +1,27 @@
 package com.archerwn.mapRights.manager;
 
-import lombok.Getter;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class EconomyManager {
-    @Getter
+
     private static final EconomyManager instance = new EconomyManager();
 
-    @Getter
     private Economy economy;
 
     private JavaPlugin plugin;
 
     private EconomyManager() {
+    }
+
+    public static EconomyManager getInstance() {
+        return instance;
+    }
+
+    public Economy getEconomy() {
+        return economy;
     }
 
     public void setup(JavaPlugin plugin, boolean enable) {
@@ -68,3 +74,4 @@ public class EconomyManager {
         plugin.getLogger().info("Economy feature has been enabled!");
     }
 }
+

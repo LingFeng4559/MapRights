@@ -3,26 +3,31 @@ package com.archerwn.mapRights;
 import com.archerwn.mapRights.commands.MapRightsCommand;
 import com.archerwn.mapRights.commands.MapRightsCommandCompleter;
 import com.archerwn.mapRights.hooks.PAPIMapRightsHook;
-import com.archerwn.mapRights.listeners.MapCopyListener;
 import com.archerwn.mapRights.listeners.MapCopyListener_v1_21;
 import com.archerwn.mapRights.manager.ConfigManager;
 import com.archerwn.mapRights.manager.EconomyManager;
 import com.archerwn.mapRights.manager.LangManager;
-import lombok.Getter;
+import com.archerwn.mapRights.manager.ServerCompatibility;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public final class MapRights extends JavaPlugin {
 
-    @Getter
     private static MapRights instance;
 
-    @Getter
     private static Economy economy;
+
+    private PAPIMapRightsHook papiHook;
+
+    public static MapRights getInstance() {
+        return instance;
+    }
+
+    public static Economy getEconomy() {
+        return economy;
+    }
 
     @Override
     public void onLoad() {
@@ -31,18 +36,7 @@ public final class MapRights extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        // Get server version
-        Pattern versionPattern = Pattern.compile("(1)\\.(\\d+)(\\.\\d+)?");
-        Matcher matcher = versionPattern.matcher(getServer().getVersion());
-        int[] version = new int[2];
-        if (matcher.find()) {
-            version[0] = Integer.parseInt(matcher.group(1));
-            version[1] = Integer.parseInt(matcher.group(2));
-        } else {
-            getLogger().warning("Failed to get server version! Disabling MapRights...");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
+        ServerCompatibility.log(this);
 
         // Setup managers
         ConfigManager.getInstance().setup(this);
@@ -52,7 +46,8 @@ public final class MapRights extends JavaPlugin {
         // Hook [PlaceholderAPI]
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null &&
             Objects.requireNonNull(getServer().getPluginManager().getPlugin("PlaceholderAPI")).isEnabled()) {
-            boolean success = new PAPIMapRightsHook(this).register();
+            papiHook = new PAPIMapRightsHook(this);
+            boolean success = papiHook.register();
             if (success) {
                 getLogger().info("PlaceholderAPI hook has been enabled!");
             } else {
@@ -60,22 +55,31 @@ public final class MapRights extends JavaPlugin {
             }
         }
 
-        // Register commands and listeners
+        // Register commands
         Objects.requireNonNull(getCommand("maprights")).setExecutor(new MapRightsCommand());
         Objects.requireNonNull(getCommand("maprights")).setTabCompleter(new MapRightsCommandCompleter());
 
-        // Register listeners
-        if (version[0] == 1 && version[1] >= 21) {
-            getServer().getPluginManager().registerEvents(new MapCopyListener_v1_21(), this);
-        } else {
-            getServer().getPluginManager().registerEvents(new MapCopyListener(), this);
-        }
+        // Register listeners.
+        //
+        // MapCopyListener_v1_21 extends MapCopyListener, so registering it also
+        // registers the inherited InventoryClickEvent handler (cartography table)
+        // alongside its own CrafterCraftEvent handler (crafter block). The crafter
+        // and CrafterCraftEvent have existed since Minecraft 1.21, so this listener
+        // is always the correct choice on 1.21+ / 26.x servers. The previous
+        // "1.x" version-string parsing broke on the 26.2 version scheme and
+        // disabled the whole plugin, so it has been removed.
+        getServer().getPluginManager().registerEvents(new MapCopyListener_v1_21(), this);
 
         getLogger().info("MapRights has been enabled!");
     }
 
     @Override
     public void onDisable() {
+        if (papiHook != null && papiHook.isRegistered()) {
+            papiHook.unregister();
+            papiHook = null;
+        }
         getLogger().info("MapRights has been disabled!");
     }
 }
+

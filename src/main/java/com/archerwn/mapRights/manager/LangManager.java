@@ -1,7 +1,5 @@
 package com.archerwn.mapRights.manager;
 
-import com.archerwn.mapRights.MapRights;
-import lombok.Getter;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -10,27 +8,46 @@ import java.io.InputStreamReader;
 import java.util.Objects;
 
 public class LangManager {
-    @Getter
+
     private static final LangManager instance = new LangManager();
 
-    @Getter
     private static final String DEFAULT_LANGUAGE = "en_US";
 
-    @Getter
     private static final String[] LANGUAGES = new String[]{"en_US", "zh_TW", "zh_CN", "ru_RU"};
 
-    @Getter
     private YamlConfiguration lang;
 
-    @Getter
     private File langFile;
 
-    @Getter
     private String language;
 
     private JavaPlugin plugin;
 
     private LangManager() {
+    }
+
+    public static LangManager getInstance() {
+        return instance;
+    }
+
+    public static String getDefaultLanguage() {
+        return DEFAULT_LANGUAGE;
+    }
+
+    public static String[] getLanguages() {
+        return LANGUAGES;
+    }
+
+    public YamlConfiguration getLang() {
+        return lang;
+    }
+
+    public File getLangFile() {
+        return langFile;
+    }
+
+    public String getLanguage() {
+        return language;
     }
 
     public String get(String key) {
@@ -95,3 +112,4 @@ public class LangManager {
         lang = YamlConfiguration.loadConfiguration(langFile);
     }
 }
+
