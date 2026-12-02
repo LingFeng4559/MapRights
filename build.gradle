@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.archerwn'
-version = '2.6.1'
+version = '2.6.2'
 
 // Minecraft / Folia 26.x targets Java 25.
 def targetJavaVersion = 25
