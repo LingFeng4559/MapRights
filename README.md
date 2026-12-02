@@ -20,7 +20,15 @@ A Minecraft plugin that allows players to sign maps, protecting their creations 
 
 # Tested Minecraft Versions
 
-- 1.21
+- Minecraft / Folia 26.2
+- Minecraft / Folia 26.3
+
+The plugin is compiled with Java 25 and uses the public Bukkit/Folia API only;
+the same JAR declares API version 26.2 so it can load on both 26.2 and 26.3
+Folia-derived server cores. `folia-supported: true` is backed by region-safe
+event and command handling; the plugin does not create Bukkit or asynchronous
+tasks, and PlaceholderAPI reads player inventory only when the current thread
+owns that player's region.
 
 # Soft Dependencies
 
