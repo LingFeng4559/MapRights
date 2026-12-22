@@ -7,7 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  * Reports the server API line without coupling the plugin to a CraftBukkit
  * package name or a particular fork name. No feature is disabled based on the
  * reported string; the plugin uses the public Folia/Bukkit API shared by 26.2,
- * 26.3 and 26.4.
+ * 26.3, 26.4 and 26.4.1. The 26.4 prefix also covers its patch releases.
  */
 public final class ServerCompatibility {
 
@@ -30,6 +30,6 @@ public final class ServerCompatibility {
 
         plugin.getLogger().warning("Detected " + serverName + " " + minecraftVersion
                 + " (" + bukkitVersion + "). No version-specific NMS path is enabled;"
-                + " MapRights targets Minecraft 26.2, 26.3 and 26.4.");
+                + " MapRights targets Minecraft 26.2, 26.3, 26.4 and 26.4.1.");
     }
 }
