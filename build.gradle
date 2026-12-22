@@ -8,9 +8,10 @@ version = '2.6.3'
 // Minecraft / Folia 26.x targets Java 25.
 def targetJavaVersion = 25
 def foliaApiVersion = providers.gradleProperty('foliaApiVersion')
-        // 26.4 is not published yet; use the latest published stable API while
-        // keeping the dependency overridable for a released 26.4 artifact.
-        .orElse('26.3.build.28-stable')
+        // 26.4.1 is not published for Folia yet; use the latest published
+        // stable API while keeping the dependency overridable for a future
+        // 26.4.1 artifact.
+        .orElse('26.3.build.31-stable')
         .get()
 
 java {
@@ -38,9 +39,9 @@ repositories {
 
 dependencies {
     // Compile against the latest published stable Folia API. The source only
-    // uses public APIs shared by 26.2-26.4, so the same artifact remains
-    // loadable across those API lines. Override with -PfoliaApiVersion=... when
-    // the 26.4 API artifact is published.
+    // uses public APIs shared by 26.2, 26.3, 26.4 and 26.4.1, so the same
+    // artifact remains loadable across those API lines. Override with
+    // -PfoliaApiVersion=... when the 26.4.1 API artifact is published.
     compileOnly "dev.folia:folia-api:${foliaApiVersion}"
 
     // VaultAPI only ships the economy/permission interfaces; drop its ancient
