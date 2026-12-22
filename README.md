@@ -18,9 +18,23 @@ A Minecraft plugin that allows players to sign maps, protecting their creations 
 
 ![MapRightsMapInfo](https://raw.githubusercontent.com/Oscar0159/MapRights/develop/assets/MapRightsMapInfo.png)
 
-# Tested Minecraft Versions
+# Supported Minecraft Versions
 
-- 1.21
+- Minecraft / Folia 26.2
+- Minecraft / Folia 26.3
+- Minecraft / Folia 26.4
+
+The plugin is compiled with Java 25 and uses the public Bukkit/Folia API only;
+the same JAR declares API version 1.21 so it can load on 26.2, 26.3 and 26.4
+Folia-derived server cores. `folia-supported: true` is backed by region-safe
+event and command handling; the plugin does not create Bukkit or asynchronous
+tasks, and PlaceholderAPI reads player inventory only when the current thread
+owns that player's region.
+
+The 26.4 Folia API artifact is not published yet, so the reproducible build
+currently compiles against the latest published stable 26.3 API. Once a 26.4
+artifact is available, pass `-PfoliaApiVersion=<26.4 artifact version>` to the
+Gradle build for direct API compilation.
 
 # Soft Dependencies
 
